@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SCORE</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #fafafa;
+      --border: #eceef2;
+      --text: #111827;
+      --muted: #9ca3af;
+      --score-color: #d1d5db;
+      --sans: "Inter", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      min-height: 100dvh;
+      padding: 28px 24px;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--score-color);
+      margin-right: 8px;
+      vertical-align: middle;
+      transition: background-color 0.35s ease;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      width: 100%;
+      max-width: 760px;
+      padding: 32px 0;
+    }
+
+    .score-display {
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 0.32em;
+      font-size: clamp(3rem, 11vw, 6.75rem);
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--score-color);
+      transition: color 0.35s ease;
+      font-variant-numeric: tabular-nums;
+      user-select: all;
+    }
+
+    .score-label {
+      font-weight: 200;
+      letter-spacing: 0.06em;
+    }
+
+    .score-value {
+      font-weight: 600;
+    }
+
+    .score-display.loading {
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+
+    .score-meta {
+      margin-top: 20px;
+      font-size: 0.82rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      min-height: 1.2em;
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 14px;
+      max-width: 480px;
+      font-size: 0.85rem;
+      color: #dc2626;
+      line-height: 1.45;
+    }
+
+    .error-msg.visible { display: block; }
+
+    .actions {
+      margin-top: 28px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    button {
+      appearance: none;
+      background: #ffffff;
+      color: #374151;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #cbd5e1;
+      color: #111827;
+      background: var(--surface);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    footer {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ids-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .id-item {
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .id-item:hover {
+      color: var(--text);
+    }
+
+    .id-item span {
+      color: #4b5563;
+    }
+
+    details {
+      width: 100%;
+      text-align: center;
+    }
+
+    summary {
+      list-style: none;
+      cursor: pointer;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      user-select: none;
+      display: inline-block;
+      padding: 4px 10px;
+    }
+
+    summary::-webkit-details-marker { display: none; }
+    summary:hover { color: var(--text); }
+
+    .details-body {
+      margin-top: 12px;
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      line-height: 1.5;
+      color: #374151;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+
+    .details-label {
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .copy-link {
+      background: none;
+      border: none;
+      padding: 0;
+      border-radius: 0;
+      font-size: 0.68rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .copy-link:hover:not(:disabled) {
+      background: none;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div><span class="status-dot" id="status-dot"></span><span id="status-text">Checking</span></div>
+    <div id="latency-text">—</div>
+  </div>
+
+  <main>
+    <div class="score-display loading" id="score-display">
+      <span class="score-label">SCORE</span>
+      <span class="score-value" id="score-value">—</span>
+    </div>
+    <div class="score-meta" id="score-tier">Identifying device</div>
+    <div class="error-msg" id="error-msg"></div>
+    <div class="actions">
+      <button id="btn-recheck" disabled>Re-check</button>
+    </div>
+  </main>
+
+  <footer>
+    <div class="ids-row">
+      <div class="id-item" id="copy-visitor" title="Click to copy visitor_id">visitor: <span id="visitor-id">—</span></div>
+      <div class="id-item" id="copy-event" title="Click to copy event_id">event: <span id="event-id">—</span></div>
+    </div>
+
+    <details>
+      <summary>Details</summary>
+      <div class="details-body">
+        <div class="details-label">
+          <span>Raw Response</span>
+          <button class="copy-link" id="btn-copy-json" disabled>Copy JSON</button>
+        </div>
+        <pre id="raw-json">Waiting...</pre>
+        <div class="divider"></div>
+        <div class="details-label">
+          <span>Server API v4</span>
+          <button class="copy-link" id="btn-copy-curl" disabled>Copy cURL</button>
+        </div>
+        <pre id="curl-snippet">Waiting...</pre>
+      </div>
+    </details>
+  </footer>
+
+  <script>
+    // Self-hosted v4 agent module (avoids Cloudflare 16KB TSPU drop on script download),
+    // while sending compact identification requests to the official Custom Subdomain.
+    const fpPromise = import('./agent.js')
+      .then(Fingerprint =>
+        Fingerprint.start({
+          endpoints: ["https://scpd.miranda.wiki"]
+        })
+      );
+
+    const el = {
+      statusText: document.getElementById('status-text'),
+      latencyText: document.getElementById('latency-text'),
+      scoreDisplay: document.getElementById('score-display'),
+      scoreValue: document.getElementById('score-value'),
+      scoreTier: document.getElementById('score-tier'),
+      errorMsg: document.getElementById('error-msg'),
+      btnRecheck: document.getElementById('btn-recheck'),
+      visitorId: document.getElementById('visitor-id'),
+      eventId: document.getElementById('event-id'),
+      copyVisitor: document.getElementById('copy-visitor'),
+      copyEvent: document.getElementById('copy-event'),
+      rawJson: document.getElementById('raw-json'),
+      curlSnippet: document.getElementById('curl-snippet'),
+      btnCopyJson: document.getElementById('btn-copy-json'),
+      btnCopyCurl: document.getElementById('btn-copy-curl'),
+    };
+
+    let lastResult = null;
+
+    function getScoreStyle(score) {
+      if (typeof score !== 'number' || Number.isNaN(score)) {
+        return { color: '#6b7280', label: 'No score' };
+      }
+      if (score <= 5)  return { color: '#16a34a', label: 'Clean' };
+      if (score <= 15) return { color: '#65a30d', label: 'Low risk' };
+      if (score <= 25) return { color: '#ca8a04', label: 'Moderate risk' };
+      if (score <= 40) return { color: '#ea580c', label: 'Elevated risk' };
+      return { color: '#dc2626', label: 'High risk' };
+    }
+
+    function setAccent(color) {
+      document.documentElement.style.setProperty('--score-color', color);
+    }
+
+    function buildCurl(eventId) {
+      return `curl -X GET "https://api.fpjs.io/v4/events/${eventId}" -H "Authorization: Bearer YOUR_SECRET_API_KEY"`;
+    }
+
+    async function copyToClipboard(text, feedbackEl, originalText) {
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      feedbackEl.textContent = 'Copied';
+      setTimeout(() => { feedbackEl.textContent = originalText; }, 1000);
+    }
+
+    async function runCheck() {
+      el.btnRecheck.disabled = true;
+      el.errorMsg.classList.remove('visible');
+      el.scoreDisplay.classList.add('loading');
+      el.statusText.textContent = 'Checking';
+      el.scoreTier.textContent = 'Identifying device';
+      setAccent('#d1d5db');
+
+      const started = performance.now();
+      try {
+        const fp = await fpPromise;
+        const result = await fp.get();
+        const elapsed = Math.round(performance.now() - started);
+
+        console.log(result.event_id, result.visitor_id);
+        lastResult = result;
+
+        const score = typeof result.suspect_score === 'number' ? result.suspect_score : null;
+        const { color, label } = getScoreStyle(score);
+
+        el.scoreDisplay.classList.remove('loading');
+        setAccent(color);
+        el.scoreValue.textContent = score !== null ? String(score) : 'N/A';
+        el.scoreTier.textContent = label;
+        el.statusText.textContent = 'Verified';
+        el.latencyText.textContent = `${elapsed} ms`;
+
+        el.visitorId.textContent = result.visitor_id || '—';
+        el.eventId.textContent = result.event_id || '—';
+        el.rawJson.textContent = JSON.stringify(result, null, 2);
+        el.curlSnippet.textContent = result.event_id ? buildCurl(result.event_id) : '—';
+        el.btnCopyJson.disabled = false;
+        el.btnCopyCurl.disabled = !result.event_id;
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        console.error('Fingerprint error:', err);
+        el.scoreDisplay.classList.remove('loading');
+        setAccent('#dc2626');
+        el.scoreValue.textContent = 'ERR';
+        el.scoreTier.textContent = 'Failed';
+        el.statusText.textContent = 'Error';
+        el.errorMsg.textContent = msg;
+        el.errorMsg.classList.add('visible');
+        el.rawJson.textContent = JSON.stringify({ error: msg }, null, 2);
+      } finally {
+        el.btnRecheck.disabled = false;
+      }
+    }
+
+    el.btnRecheck.addEventListener('click', () => runCheck());
+    el.copyVisitor.addEventListener('click', () => {
+      if (lastResult?.visitor_id) copyToClipboard(lastResult.visitor_id, el.visitorId, lastResult.visitor_id);
+    });
+    el.copyEvent.addEventListener('click', () => {
+      if (lastResult?.event_id) copyToClipboard(lastResult.event_id, el.eventId, lastResult.event_id);
+    });
+    el.btnCopyJson.addEventListener('click', () => {
+      if (lastResult) copyToClipboard(JSON.stringify(lastResult, null, 2), el.btnCopyJson, 'Copy JSON');
+    });
+    el.btnCopyCurl.addEventListener('click', () => {
+      if (lastResult?.event_id) copyToClipboard(el.curlSnippet.textContent, el.btnCopyCurl, 'Copy cURL');
+    });
+
+    runCheck();
+  </script>
+</body>
+</html>
